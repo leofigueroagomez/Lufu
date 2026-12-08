@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "db:seed-teams": "tsx scripts/seed-teams.ts",
     "backfill": "tsx scripts/backfill.ts",
