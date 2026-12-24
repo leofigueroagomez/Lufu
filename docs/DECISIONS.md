@@ -2,7 +2,9 @@
 
 Solo **Liga MX de primera división, varonil y femenil**. NFL se quitó del producto (queda en el historial de git si se retoma).
 
-## Liga MX Femenil: falta una fuente de datos
+## Liga MX Femenil: pospuesta a mediados de 2027
+
+Decisión del 24 dic 2026: el lanzamiento es solo con la varonil. La femenil se retoma a mitad de 2027. Mientras tanto, la liga y sus clubes quedan en el código sin generar picks.
 
 - **Momios**: The Odds API **no tiene** Liga MX Femenil (su lista de ligas solo trae `soccer_mexico_ligamx` para México). Sin momios no hay edge, así que la femenil no genera picks todavía.
 - **Histórico**: football-data.co.uk solo trae la varonil; no hay CSV gratuito de la femenil. El modelo necesita ≈ 120 partidos terminados (2 torneos) antes de dar probabilidades.
