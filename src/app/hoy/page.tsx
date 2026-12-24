@@ -8,7 +8,7 @@ import { adminDb } from "@/lib/supabase/admin";
 
 export const metadata: Metadata = {
   title: "Ranking de hoy",
-  description: "Los picks de hoy de Liga MX y NFL ordenados por edge: ML, Over 2.5 y BTTS.",
+  description: "Los picks de hoy de Liga MX ordenados por edge: ML, Over 2.5 y BTTS.",
   alternates: { canonical: "/hoy" },
 };
 

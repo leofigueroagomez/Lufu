@@ -11,7 +11,7 @@ if (!site.startsWith("https://")) throw new Error("NEXT_PUBLIC_SITE_URL debe ser
 const products = await stripe.products.search({ query: "metadata['app']:'ludopatas-funcionales'" });
 const product = products.data[0] ?? (await stripe.products.create({
   name: "Ludópatas Funcionales — Plan mensual",
-  description: "Ranking diario por edge (Liga MX y NFL), historial con CLV, alertas y tracker.",
+  description: "Ranking diario por edge (Liga MX), historial con CLV, alertas y tracker.",
   metadata: { app: "ludopatas-funcionales" },
 }));
 

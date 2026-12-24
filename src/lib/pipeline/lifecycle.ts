@@ -1,9 +1,9 @@
 // Pasos 4–5 — Congelar/publicar picks, capturar momio de cierre (CLV) y liquidar resultados.
-import type { LeagueId } from "@/lib/catalog";
+import { LEAGUES, ODDS_SPORT_KEY, type LeagueId } from "@/lib/catalog";
 import { env } from "@/lib/env";
 import { clvOf, profitUnits, settle, type Market, type Selection } from "@/lib/model/odds";
 import { fetchScores } from "@/lib/providers/oddsApi";
-import { loadLigaMxHistory, loadNflHistory } from "@/lib/providers/historical";
+import { loadLigaMxHistory } from "@/lib/providers/historical";
 import { cdmxHour, getSetting, teamIndex, type Db } from "./db";
 import { latestQuotes } from "./model";
 
@@ -80,8 +80,8 @@ interface ScoreUpdate { matchId: number; home: number; away: number }
 /** Obtiene marcadores: The Odds API (rápido) y, si no hay llave, las fuentes históricas abiertas. */
 async function collectScores(db: Db, league: LeagueId, pending: Array<{ id: number; odds_event_id: string | null; kickoff: string; home_team_id: number; away_team_id: number }>): Promise<ScoreUpdate[]> {
   const out: ScoreUpdate[] = [];
-  const sportKey = league === "ligamx" ? "soccer_mexico_ligamx" : "americanfootball_nfl";
-  if (env.oddsApiKey() && pending.some((p) => p.odds_event_id)) {
+  const sportKey = ODDS_SPORT_KEY[league];
+  if (sportKey && env.oddsApiKey() && pending.some((p) => p.odds_event_id)) {
     const { data } = await fetchScores(sportKey, 3);
     const byId = new Map(data.filter((s) => s.completed && s.scores).map((s) => [s.id, s]));
     for (const p of pending) {
@@ -93,7 +93,7 @@ async function collectScores(db: Db, league: LeagueId, pending: Array<{ id: numb
   }
   const missing = pending.filter((p) => !out.some((o) => o.matchId === p.id));
   if (!missing.length) return out;
-  // Respaldo: CSV públicos (football-data / nflverse)
+  // Respaldo: CSV público de football-data (solo varonil)
   const teams = await teamIndex(db, league);
   if (league === "ligamx") {
     const rows = await loadLigaMxHistory();
@@ -101,25 +101,19 @@ async function collectScores(db: Db, league: LeagueId, pending: Array<{ id: numb
       const r = rows.find((x) => x.homeGoals !== null && teams.resolve(x.home)?.id === p.home_team_id && teams.resolve(x.away)?.id === p.away_team_id && Math.abs(x.date.getTime() - new Date(p.kickoff).getTime()) < 36 * H);
       if (r) out.push({ matchId: p.id, home: r.homeGoals!, away: r.awayGoals! });
     }
-  } else {
-    const rows = await loadNflHistory();
-    for (const p of missing) {
-      const r = rows.find((x) => x.homeScore !== null && teams.resolve(x.home)?.id === p.home_team_id && teams.resolve(x.away)?.id === p.away_team_id && Math.abs(x.date.getTime() - new Date(p.kickoff).getTime()) < 36 * H);
-      if (r) out.push({ matchId: p.id, home: r.homeScore!, away: r.awayScore! });
-    }
   }
   return out;
 }
 
 export async function settleResults(db: Db, now = new Date()) {
   const summary: Record<string, unknown> = {};
-  for (const league of ["ligamx", "nfl"] as LeagueId[]) {
+  for (const league of LEAGUES) {
     const { data: pending, error } = await db
       .from("matches")
       .select("id, odds_event_id, kickoff, home_team_id, away_team_id")
       .eq("league_id", league)
       .in("status", ["scheduled", "live"])
-      .lt("kickoff", new Date(now.getTime() - (league === "nfl" ? 3.5 : 2.2) * H).toISOString())
+      .lt("kickoff", new Date(now.getTime() - 2.2 * H).toISOString())
       .gt("kickoff", new Date(now.getTime() - 10 * 24 * H).toISOString());
     if (error) throw error;
     if (!pending?.length) { summary[league] = "nada pendiente"; continue; }
@@ -130,7 +124,7 @@ export async function settleResults(db: Db, now = new Date()) {
       const { data: picks } = await db.from("picks").select("id, market, selection, taken_price, best_price, status").eq("match_id", s.matchId).eq("result", "pending");
       for (const p of picks ?? []) {
         if (p.status === "candidate") { await db.from("picks").delete().eq("id", p.id); continue; }
-        const result = league === "nfl" && p.market === "ml" && s.home === s.away ? "push" : settle(p.market as Market, p.selection as Selection, s.home, s.away);
+        const result = settle(p.market as Market, p.selection as Selection, s.home, s.away);
         const price = Number(p.taken_price ?? p.best_price);
         await db.from("picks").update({ result, profit_units: Math.round(profitUnits(result, price) * 1000) / 1000 }).eq("id", p.id);
         picksSettled++;

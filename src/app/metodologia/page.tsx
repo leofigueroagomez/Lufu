@@ -22,7 +22,7 @@ export default function Metodologia() {
         <li><b>Over/Under 2.5:</b> probabilidad de 3 o más goles.</li>
         <li><b>Ambos anotan (BTTS):</b> probabilidad de que los dos equipos marquen.</li>
       </ul>
-      <p>Por eso los tres mercados salen del mismo modelo, con calidad comparable. Para NFL usamos un rating Elo con margen de victoria (solo moneyline).</p>
+      <p>Por eso los tres mercados salen del mismo modelo, con calidad comparable. Liga MX y Liga MX Femenil se modelan por separado: cada una con su propio histórico.</p>
 
       <h2>2. Probabilidad implícita y edge</h2>
       <p>Un momio decimal de 2.10 implica 1 / 2.10 = 47.6%. Si nuestro modelo estima 54%, el edge es +6.4%. Combinamos la estimación del modelo con el consenso del mercado (sin margen de la casa) para no confundir ruido con valor; un edge extremo se marca como anomalía y se revisa antes de destacarlo.</p>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fitDixonColes, predictMatch, probabilitiesFromLambdas, type MatchResult } from "@/lib/model/dixonColes";
-import { fitElo, predictNfl } from "@/lib/model/elo";
+import { matchSlug } from "@/lib/pipeline/db";
 
 // Generador determinista (LCG) para simular una liga con fuerzas conocidas
 function rng(seed: number) { let s = seed; return () => ((s = (s * 1664525 + 1013904223) % 2 ** 32) / 2 ** 32); }
@@ -37,16 +37,10 @@ describe("Dixon-Coles", () => {
   });
 });
 
-describe("Elo NFL", () => {
-  it("favorece al equipo que gana consistentemente y la prob. está acotada", () => {
-    const games = Array.from({ length: 20 }, (_, i) => ({
-      season: 2025, date: new Date(Date.UTC(2025, 8, 1 + i * 7)),
-      home: i % 2 ? "KC" : "NYJ", away: i % 2 ? "NYJ" : "KC",
-      homeScore: i % 2 ? 31 : 10, awayScore: i % 2 ? 13 : 27,
-    }));
-    const p = fitElo(games, new Date(Date.UTC(2026, 0, 1)));
-    const pr = predictNfl(p, "KC", "NYJ", 2025);
-    expect(pr.home).toBeGreaterThan(0.7);
-    expect(pr.home + pr.away).toBeCloseTo(1, 10);
+describe("matchSlug", () => {
+  it("separa varonil y femenil aunque jueguen los mismos clubes el mismo día", () => {
+    const k = new Date("2027-01-10T02:00:00Z"); // 9 ene, 20:00 CDMX
+    expect(matchSlug("america", "chivas", k)).toBe("america-vs-chivas-2027-01-09");
+    expect(matchSlug("america", "chivas", k, "ligamx_femenil")).toBe("femenil-america-vs-chivas-2027-01-09");
   });
 });

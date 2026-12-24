@@ -1,10 +1,7 @@
-// Fuentes históricas gratuitas para entrenar el modelo y precargar historial:
-//  - football-data.co.uk (Liga MX, con momios de cierre 1X2)
-//  - nflverse (NFL, con moneylines)
-import { americanToDecimal } from "@/lib/model/odds";
+// Fuente histórica gratuita para entrenar el modelo y precargar historial:
+//  - football-data.co.uk (Liga MX varonil, con momios de cierre 1X2). No hay equivalente gratuito para la femenil.
 
 export const FOOTBALL_DATA_MEX_URL = "https://www.football-data.co.uk/new/MEX.csv";
-export const NFLVERSE_GAMES_URL = "https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv";
 
 export interface HistSoccerRow {
   sourceKey: string;
@@ -15,20 +12,6 @@ export interface HistSoccerRow {
   homeGoals: number | null;
   awayGoals: number | null;
   closing: { book: string; home: number; draw: number; away: number }[];
-}
-
-export interface HistNflRow {
-  sourceKey: string;
-  season: number;
-  gameType: string;
-  date: Date;
-  home: string;
-  away: string;
-  homeScore: number | null;
-  awayScore: number | null;
-  homeMl: number | null; // decimal
-  awayMl: number | null;
-  neutral: boolean;
 }
 
 function parseCsv(text: string): Record<string, string>[] {
@@ -76,31 +59,7 @@ export function parseFootballDataMex(text: string): HistSoccerRow[] {
     });
 }
 
-export function parseNflverseGames(text: string): HistNflRow[] {
-  return parseCsv(text).map((r) => {
-    const hm = num(r.home_moneyline), am = num(r.away_moneyline);
-    const time = /^\d{2}:\d{2}$/.test(r.gametime ?? "") ? r.gametime : "13:00";
-    return {
-      sourceKey: `nflverse:${r.game_id}`,
-      season: Number(r.season),
-      gameType: r.game_type,
-      // gametime está en hora del Este (ET): +05:00 aprox. a UTC
-      date: new Date(`${r.gameday}T${time}:00-05:00`),
-      home: r.home_team,
-      away: r.away_team,
-      homeScore: num(r.home_score),
-      awayScore: num(r.away_score),
-      homeMl: hm ? americanToDecimal(hm) : null,
-      awayMl: am ? americanToDecimal(am) : null,
-      neutral: r.location === "Neutral",
-    };
-  });
-}
-
 export async function loadLigaMxHistory() {
   return parseFootballDataMex(await fetchText(FOOTBALL_DATA_MEX_URL));
 }
 
-export async function loadNflHistory() {
-  return parseNflverseGames(await fetchText(NFLVERSE_GAMES_URL));
-}

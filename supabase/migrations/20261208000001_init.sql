@@ -5,16 +5,16 @@ create extension if not exists pgcrypto;
 
 -- ───────────────────────────── Catálogos ─────────────────────────────
 create table public.leagues (
-  id          text primary key,              -- 'ligamx' | 'nfl'
+  id          text primary key,              -- 'ligamx' | 'ligamx_femenil' (solo primera división)
   name        text not null,
-  sport       text not null,                 -- 'soccer' | 'football'
+  sport       text not null,                 -- 'soccer'
   odds_api_key text,                         -- p.ej. soccer_mexico_ligamx
   active      boolean not null default true
 );
 
 insert into public.leagues (id, name, sport, odds_api_key) values
   ('ligamx', 'Liga MX', 'soccer', 'soccer_mexico_ligamx'),
-  ('nfl', 'NFL', 'football', 'americanfootball_nfl');
+  ('ligamx_femenil', 'Liga MX Femenil', 'soccer', null);  -- sin fuente de momios aún (ver docs/DECISIONS.md)
 
 create table public.teams (
   id         bigserial primary key,
@@ -39,7 +39,7 @@ create table public.matches (
   away_score    int,
   status        text not null default 'scheduled' check (status in ('scheduled','live','final','postponed','cancelled')),
   odds_event_id text unique,                 -- id de The Odds API
-  source_key    text unique,                 -- llave estable de históricos (football-data / nflverse)
+  source_key    text unique,                 -- llave estable de históricos (football-data)
   slug          text not null unique,        -- para páginas SEO /pronosticos/[slug]
   odds_checked_at timestamptz,               -- última consulta de momios ML/totales
   btts_checked_at timestamptz,               -- última consulta de BTTS (mercado por evento)

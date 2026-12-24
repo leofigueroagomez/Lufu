@@ -4,8 +4,8 @@ import { adminDb } from "@/lib/supabase/admin";
 import { fmtKickoff, LEAGUE_LABEL } from "@/lib/labels";
 
 export const metadata: Metadata = {
-  title: "Pronósticos Liga MX y NFL",
-  description: "Pronósticos de cada partido de Liga MX y NFL con probabilidades de nuestro modelo de goles esperados. ML, Over 2.5 y Ambos Anotan.",
+  title: "Pronósticos Liga MX",
+  description: "Pronósticos de cada partido de Liga MX con probabilidades de nuestro modelo de goles esperados. ML, Over 2.5 y Ambos Anotan.",
   alternates: { canonical: "/pronosticos" },
 };
 

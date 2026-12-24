@@ -50,7 +50,7 @@ export function Footer() {
         <div className="sm:col-span-2">
           <Logo light />
           <p className="mt-3 max-w-sm text-sm text-brand-100/80">
-            Picks de Liga MX y NFL ordenados por edge, no por corazonada. Marca registrada.
+            Picks de Liga MX ordenados por edge, no por corazonada. Marca registrada.
           </p>
         </div>
         <div className="text-sm">

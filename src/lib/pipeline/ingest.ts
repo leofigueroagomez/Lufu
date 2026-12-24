@@ -1,13 +1,14 @@
 // Paso 1 — Datos: calendario + momios desde The Odds API, con cadencia adaptativa para cuidar créditos.
-import type { LeagueId } from "@/lib/catalog";
+import { LEAGUES as LEAGUE_IDS, ODDS_SPORT_KEY } from "@/lib/catalog";
 import { fetchEventBtts, fetchOdds, flattenQuotes, type FlatQuote, type Quota } from "@/lib/providers/oddsApi";
 import { env } from "@/lib/env";
 import { findMatch, matchSlug, teamIndex, type Db } from "./db";
 
-const LEAGUES: Array<{ id: LeagueId; sportKey: string; soccer: boolean }> = [
-  { id: "ligamx", sportKey: "soccer_mexico_ligamx", soccer: true },
-  { id: "nfl", sportKey: "americanfootball_nfl", soccer: false },
-];
+// Solo las ligas con fuente de momios configurada.
+const LEAGUES = LEAGUE_IDS.flatMap((id) => {
+  const sportKey = ODDS_SPORT_KEY[id];
+  return sportKey ? [{ id, sportKey, soccer: true }] : [];
+});
 
 const H = 3600_000;
 
@@ -84,7 +85,7 @@ export async function ingestOdds(db: Db, now = new Date(), force = false) {
               home_team_id: home.id,
               away_team_id: away.id,
               odds_event_id: ev.id,
-              slug: matchSlug(home.slug, away.slug, kickoff),
+              slug: matchSlug(home.slug, away.slug, kickoff, L.id),
               odds_checked_at: now.toISOString(),
             })
             .select("id")

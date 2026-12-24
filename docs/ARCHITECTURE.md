@@ -2,9 +2,9 @@
 
 ```
 The Odds API ──► ingest ──► odds_snapshots ─┐
-football-data / nflverse ─► backfill ──► matches (histórico)
+football-data (varonil) ─► backfill ──► matches (histórico)
                                             ▼
-                     model (Dixon-Coles Liga MX · Elo NFL, 1 vez al día)
+                     model (Dixon-Coles por liga, 1 vez al día)
                                             ▼
                      ranking (mejor momio, consenso sin vig, blend, anomalías)
                                             ▼
@@ -33,7 +33,7 @@ Un solo endpoint, `GET /api/cron/tick` (Bearer `CRON_SECRET`), corre cada 15 min
 ## Modelo (`src/lib/model`)
 
 - **Liga MX**: Dixon-Coles (Poisson bivariado con corrección de marcadores bajos), decaimiento temporal (vida media ≈ 1 año), prior hacia el promedio para equipos con pocos datos. Da 1X2, Over 2.5 y BTTS de la misma matriz de marcadores.
-- **NFL**: Elo estilo 538 (margen de victoria, ventaja local, regresión a la media entre temporadas). Solo ML en fase 1.
+- **Liga MX Femenil**: mismo modelo, ajustado aparte con su propio histórico. Ligas activas y su llave de momios en `src/lib/catalog.ts` (`LEAGUES`, `ODDS_SPORT_KEY`). Una liga sin llave de momios, o con menos de 120 partidos terminados, no genera picks. Sus partidos llevan el prefijo `femenil-` en la URL.
 - **Blend con mercado** (`market_blend`, 0.5 por defecto): probabilidad final = mezcla entre el modelo y el consenso sin vig. Reduce edges falsos mientras el modelo no demuestre que le gana al cierre (ver DECISIONS.md).
 - **Overrides**: si tienes un modelo propio validado (p. ej. BTTS), sube un CSV en `/admin` y esas probabilidades tienen prioridad.
 - **Anomalías**: edge > 15 %, momio fuera de 1.20–8.00, precio atípico vs consenso o momio viejo (> 8 h) → no entra a destacados y aparece en `/admin` para revisión.

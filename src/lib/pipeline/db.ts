@@ -48,8 +48,10 @@ export function cdmxHour(d: Date): number {
   return Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Mexico_City", hour: "numeric", hourCycle: "h23" }).format(d));
 }
 
-export function matchSlug(homeSlug: string, awaySlug: string, kickoff: Date): string {
-  return `${homeSlug}-vs-${awaySlug}-${cdmxDate(kickoff)}`;
+/** Varonil y femenil comparten clubes (y a veces fecha): el femenil lleva prefijo para no chocar. */
+export function matchSlug(homeSlug: string, awaySlug: string, kickoff: Date, league: LeagueId = "ligamx"): string {
+  const prefix = league === "ligamx_femenil" ? "femenil-" : "";
+  return `${prefix}${homeSlug}-vs-${awaySlug}-${cdmxDate(kickoff)}`;
 }
 
 export async function getSetting<T>(db: Db, key: string, fallback: T): Promise<T> {

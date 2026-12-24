@@ -1,7 +1,7 @@
 import type { Market, Selection } from "@/lib/model/odds";
 
 export const MARKET_LABEL: Record<Market, string> = { ml: "ML", ou25: "Over/Under 2.5", btts: "BTTS" };
-export const LEAGUE_LABEL: Record<string, string> = { ligamx: "Liga MX", nfl: "NFL" };
+export const LEAGUE_LABEL: Record<string, string> = { ligamx: "Liga MX", ligamx_femenil: "Liga MX Femenil" };
 
 export function selectionLabel(market: Market, sel: Selection, home: string, away: string): string {
   switch (`${market}:${sel}`) {

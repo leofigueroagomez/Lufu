@@ -5,7 +5,7 @@ import { SITE } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Precio y prueba gratis",
-  description: "Un solo plan mensual con 7 días de prueba gratis. Ranking diario por edge de Liga MX y NFL, historial con CLV, alertas y tracker.",
+  description: "Un solo plan mensual con 7 días de prueba gratis. Ranking diario por edge de Liga MX, historial con CLV, alertas y tracker.",
   alternates: { canonical: "/precios" },
 };
 

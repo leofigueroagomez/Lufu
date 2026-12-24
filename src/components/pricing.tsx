@@ -12,7 +12,7 @@ export function PriceCard({ promo }: { promo?: string }) {
       <ul className="mt-6 space-y-2 text-sm">
         {[
           "Ranking diario por edge: ML, Over 2.5 y BTTS",
-          "Liga MX y NFL",
+          "Liga MX: ML, Over 2.5 y BTTS",
           "Historial con resultados y CLV",
           "Alertas por Telegram: señal máxima y línea a favor",
           "Tracker personal con ROI",

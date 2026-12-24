@@ -31,7 +31,7 @@ export default async function Home() {
       <section className="bg-brand-900 text-white">
         <div className="container-lf grid gap-10 py-16 md:grid-cols-[1.2fr_1fr] md:py-24">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.25em] text-brand-300">Liga MX · NFL · Clausura 2027</p>
+            <p className="text-xs font-bold uppercase tracking-[0.25em] text-brand-300">Liga MX · Clausura 2027</p>
             <h1 className="mt-4 text-4xl font-extrabold leading-tight md:text-6xl">
               Picks ordenados por <span className="text-brand-300">edge</span>, no por corazonada.
             </h1>

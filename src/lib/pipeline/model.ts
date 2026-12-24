@@ -1,7 +1,6 @@
 // Paso 2 — Modelo: ajusta el motor (1 vez al día por liga), calcula edge y ordena el ranking.
-import type { LeagueId } from "@/lib/catalog";
+import { LEAGUES, type LeagueId } from "@/lib/catalog";
 import { DC_VERSION, fitDixonColes, predictMatch, type DCParams, type MatchResult } from "@/lib/model/dixonColes";
-import { ELO_VERSION, fitElo, predictNfl, type EloParams, type NflGame } from "@/lib/model/elo";
 import { buildCandidates, DEFAULT_RANKING, rankDay, type Candidate, type ModelProbs, type PriceQuote } from "@/lib/model/ranking";
 import type { Market, Selection } from "@/lib/model/odds";
 import { cdmxDate, getSetting, type Db } from "./db";
@@ -38,8 +37,11 @@ async function finishedMatches(db: Db, league: LeagueId, since: Date): Promise<M
   return out;
 }
 
+/** Mínimo de partidos para ajustar un modelo confiable (≈ 2 torneos). */
+const MIN_MATCHES = 120;
+
 /** Devuelve los parámetros del modelo de hoy (los reutiliza si ya se ajustó hoy). */
-export async function getOrFitModel(db: Db, league: LeagueId, now = new Date()): Promise<{ id: number; params: DCParams | EloParams }> {
+export async function getOrFitModel(db: Db, league: LeagueId, now = new Date()): Promise<{ id: number; params: DCParams }> {
   const { data: last } = await db
     .from("model_runs")
     .select("id, params, fitted_at")
@@ -49,46 +51,29 @@ export async function getOrFitModel(db: Db, league: LeagueId, now = new Date()):
     .maybeSingle();
   if (last && cdmxDate(new Date(last.fitted_at)) === cdmxDate(now)) return { id: last.id, params: last.params };
 
-  let params: DCParams | EloParams;
-  let n: number;
-  if (league === "ligamx") {
-    const rows = await finishedMatches(db, league, new Date(now.getTime() - 3 * 365 * DAY));
-    const data: MatchResult[] = rows.map((r) => ({
-      home: String(r.home_team_id), away: String(r.away_team_id),
-      homeGoals: r.home_score!, awayGoals: r.away_score!, date: new Date(r.kickoff),
-    }));
-    params = fitDixonColes(data, now);
-    n = (params as DCParams).nMatches;
-  } else {
-    const rows = await finishedMatches(db, league, new Date(now.getTime() - 4 * 365 * DAY));
-    const games: NflGame[] = rows.map((r) => ({
-      season: Number(r.season) || new Date(r.kickoff).getUTCFullYear(),
-      date: new Date(r.kickoff), home: String(r.home_team_id), away: String(r.away_team_id),
-      homeScore: r.home_score!, awayScore: r.away_score!,
-    }));
-    params = fitElo(games, now);
-    n = (params as EloParams).nGames;
-  }
+  const rows = await finishedMatches(db, league, new Date(now.getTime() - 3 * 365 * DAY));
+  if (rows.length < MIN_MATCHES) throw new Error(`histórico insuficiente (${rows.length}/${MIN_MATCHES} partidos)`);
+  const data: MatchResult[] = rows.map((r) => ({
+    home: String(r.home_team_id), away: String(r.away_team_id),
+    homeGoals: r.home_score!, awayGoals: r.away_score!, date: new Date(r.kickoff),
+  }));
+  const params = fitDixonColes(data, now);
   const { data: run, error } = await db
     .from("model_runs")
-    .insert({ league_id: league, version: league === "ligamx" ? DC_VERSION : ELO_VERSION, as_of: now.toISOString(), n_matches: n, params })
+    .insert({ league_id: league, version: DC_VERSION, as_of: now.toISOString(), n_matches: params.nMatches, params })
     .select("id")
     .single();
   if (error) throw error;
   return { id: run.id, params };
 }
 
-export function probsFor(league: LeagueId, params: DCParams | EloParams, homeId: number, awayId: number, season: number): ModelProbs {
-  if (league === "ligamx") {
-    const p = predictMatch(params as DCParams, String(homeId), String(awayId));
-    return {
-      "ml:home": p.home, "ml:draw": p.draw, "ml:away": p.away,
-      "ou25:over": p.over25, "ou25:under": p.under25,
-      "btts:yes": p.bttsYes, "btts:no": p.bttsNo,
-    };
-  }
-  const p = predictNfl(params as EloParams, String(homeId), String(awayId), season);
-  return { "ml:home": p.home, "ml:away": p.away };
+export function probsFor(params: DCParams, homeId: number, awayId: number): ModelProbs {
+  const p = predictMatch(params, String(homeId), String(awayId));
+  return {
+    "ml:home": p.home, "ml:draw": p.draw, "ml:away": p.away,
+    "ou25:over": p.over25, "ou25:under": p.under25,
+    "btts:yes": p.bttsYes, "btts:no": p.bttsNo,
+  };
 }
 
 /** Últimos momios por casa/selección para un conjunto de partidos. */
@@ -125,7 +110,7 @@ export async function runModel(db: Db, now = new Date()) {
   const cfg = { ...DEFAULT_RANKING, marketBlend: blend };
   const summary: Record<string, unknown> = {};
 
-  for (const league of ["ligamx", "nfl"] as LeagueId[]) {
+  for (const league of LEAGUES) {
     const { data: upcoming, error } = await db
       .from("matches")
       .select("id, league_id, season, kickoff, home_team_id, away_team_id, home_score, away_score, odds_checked_at")
@@ -152,7 +137,7 @@ export async function runModel(db: Db, now = new Date()) {
 
     const candidates: Candidate[] = [];
     for (const m of upcoming as MatchRow[]) {
-      const probs = probsFor(league, model.params, m.home_team_id, m.away_team_id, Number(m.season) || new Date(m.kickoff).getUTCFullYear());
+      const probs = probsFor(model.params, m.home_team_id, m.away_team_id);
       for (const o of overrides ?? []) if (o.match_id === m.id) probs[`${o.market}:${o.selection}` as keyof ModelProbs] = Number(o.prob);
       // La frescura del momio = última vez que consultamos (aunque el precio no haya cambiado)
       const q = quotes.get(m.id) ?? {};

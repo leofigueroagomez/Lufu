@@ -1,10 +1,21 @@
+# Alcance (24 dic 2026)
+
+Solo **Liga MX de primera división, varonil y femenil**. NFL se quitó del producto (queda en el historial de git si se retoma).
+
+## Liga MX Femenil: falta una fuente de datos
+
+- **Momios**: The Odds API **no tiene** Liga MX Femenil (su lista de ligas solo trae `soccer_mexico_ligamx` para México). Sin momios no hay edge, así que la femenil no genera picks todavía.
+- **Histórico**: football-data.co.uk solo trae la varonil; no hay CSV gratuito de la femenil. El modelo necesita ≈ 120 partidos terminados (2 torneos) antes de dar probabilidades.
+- **Ya está listo en el código**: liga, catálogo de los 18 clubes, URLs sin choque con la varonil y modelo separado. Falta conectar un proveedor: una llave en `ODDS_SPORT_KEY` y su adaptador en `src/lib/providers/`.
+- **Opciones a evaluar** (cobertura y precio por confirmar con cada proveedor): API-Football (fixtures, resultados y algunos momios), SportsGameOdds / OddsJam (más casas), o un feed de casas mexicanas. Lo ideal es un solo proveedor que dé resultados históricos y momios.
+
 # Decisiones de la semana 1
 
 El código ya está preparado para la opción recomendada en cada caso; cambiarla después es acotado (un módulo).
 
 ## 1. Proveedor de momios → **The Odds API** (recomendado)
 
-- **Por qué**: API estable, barata para empezar, cubre `soccer_mexico_ligamx` y `americanfootball_nfl` con ML y totales; BTTS por evento. Implementado en `src/lib/providers/oddsApi.ts`.
+- **Por qué**: API estable, barata para empezar, cubre `soccer_mexico_ligamx` con ML y totales; BTTS por evento. Implementado en `src/lib/providers/oddsApi.ts`.
 - **Plan**: el de 20K créditos/mes alcanza para fase 1 con las cadencias actuales (cada 3 h, 25 min cerca del partido). Revisa el consumo la primera semana en `pipeline_runs`.
 - **Riesgos a verificar el día 1**: (a) cobertura real de BTTS en Liga MX — si no viene, ese mercado simplemente no genera picks; (b) no incluye casas mexicanas (Caliente, Codere, Strendus): el "mejor momio" es de casas internacionales. Dilo claro en la metodología (ya está) o añade después un scraper/feeds de casas MX.
 - **Alternativas**: OddsJam / SportsGameOdds (más casas y props, más caro — útil para fase 2 de props).
@@ -35,9 +46,8 @@ Corrí el motor base contra datos reales, prediciendo cada jornada solo con part
 |---|---|
 | Liga MX Apertura 2026, 1X2, log loss | Modelo 1.105 vs mercado de cierre 1.052 → **el mercado es mejor** |
 | Liga MX ML, picks con edge (blend 0.5) | 82 picks · −20.6 u · ROI −25 % |
-| NFL 2026 ML, Elo (blend 0.5) | 123 picks · +21.1 u · ROI +17 % (muestra chica, alta varianza: no concluyente) |
 
-**Conclusión**: el motor base es una buena tubería, no una ventaja comprobada. En Liga MX el cierre lo supera; en NFL el resultado positivo puede ser ruido. Por eso:
+**Conclusión**: el motor base es una buena tubería, no una ventaja comprobada. En Liga MX el cierre lo supera. Por eso:
 
 1. Arrancamos en **modo sombra**: el sistema registra picks y CLV reales desde hoy sin publicarlos.
 2. `market_blend = 0.5`: la mitad de la probabilidad viene del consenso de mercado, lo que encoge edges falsos.

@@ -43,8 +43,9 @@ describe("catálogo de equipos", () => {
     expect(resolveTeamSlug("ligamx", "Pumas UNAM")).toBe("pumas");
     expect(resolveTeamSlug("ligamx", "Atl. San Luis")).toBe("atletico-san-luis");
     expect(resolveTeamSlug("ligamx", "Tigres UANL")).toBe("tigres");
-    expect(resolveTeamSlug("nfl", "Kansas City Chiefs")).toBe("kansas-city-chiefs");
-    expect(resolveTeamSlug("nfl", "LA")).toBe("los-angeles-rams");
+    expect(resolveTeamSlug("ligamx_femenil", "America Femenil")).toBe("america");
+    expect(resolveTeamSlug("ligamx_femenil", "Tigres UANL W")).toBe("tigres");
+    expect(resolveTeamSlug("ligamx_femenil", "Atlante")).toBeNull();
     expect(resolveTeamSlug("ligamx", "Real Madrid")).toBeNull();
   });
 });

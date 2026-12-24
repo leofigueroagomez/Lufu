@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   title: { default: `${SITE.name} — ${SITE.tagline}`, template: `%s · ${SITE.name}` },
   description: SITE.description,
   applicationName: SITE.name,
-  keywords: ["pronósticos Liga MX", "picks Liga MX", "apuestas deportivas México", "BTTS", "Over 2.5", "picks NFL", "valor esperado", "edge apuestas", "CLV"],
+  keywords: ["pronósticos Liga MX", "picks Liga MX", "apuestas deportivas México", "BTTS", "Over 2.5", "Liga MX Femenil", "valor esperado", "edge apuestas", "CLV"],
   alternates: { canonical: "/" },
   openGraph: { type: "website", locale: SITE.locale, siteName: SITE.name, url: siteUrl, title: SITE.name, description: SITE.description },
   twitter: { card: "summary_large_image", site: SITE.twitter, title: SITE.name, description: SITE.description },

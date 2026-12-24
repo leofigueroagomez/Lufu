@@ -2,7 +2,16 @@
 // Si un proveedor usa un nombre nuevo, el pipeline lo reporta en pipeline_runs y basta con
 // agregar el alias aquí y correr `npm run db:seed-teams`.
 
-export type LeagueId = "ligamx" | "nfl";
+export type LeagueId = "ligamx" | "ligamx_femenil";
+
+/** Ligas activas. Solo primera división. */
+export const LEAGUES: LeagueId[] = ["ligamx", "ligamx_femenil"];
+
+/** Llave de The Odds API por liga. null = sin fuente de momios: la liga no genera picks hasta tener una. */
+export const ODDS_SPORT_KEY: Record<LeagueId, string | null> = {
+  ligamx: "soccer_mexico_ligamx",
+  ligamx_femenil: null, // The Odds API no cubre Liga MX Femenil (dic 2026)
+};
 
 export interface TeamDef {
   name: string;
@@ -41,31 +50,14 @@ export const LIGA_MX_TEAMS: TeamDef[] = [
   { name: "Zacatepec", short: "ZAC", slug: "zacatepec", aliases: ["Zacatepec"] },
 ];
 
-const NFL: Array<[string, string, string[]]> = [
-  ["ARI", "Arizona Cardinals", []], ["ATL", "Atlanta Falcons", []], ["BAL", "Baltimore Ravens", []],
-  ["BUF", "Buffalo Bills", []], ["CAR", "Carolina Panthers", []], ["CHI", "Chicago Bears", []],
-  ["CIN", "Cincinnati Bengals", []], ["CLE", "Cleveland Browns", []], ["DAL", "Dallas Cowboys", []],
-  ["DEN", "Denver Broncos", []], ["DET", "Detroit Lions", []], ["GB", "Green Bay Packers", []],
-  ["HOU", "Houston Texans", []], ["IND", "Indianapolis Colts", []], ["JAX", "Jacksonville Jaguars", []],
-  ["KC", "Kansas City Chiefs", []], ["LV", "Las Vegas Raiders", ["OAK", "Oakland Raiders"]],
-  ["LAC", "Los Angeles Chargers", ["SD", "San Diego Chargers"]], ["LA", "Los Angeles Rams", ["LAR", "STL", "St. Louis Rams"]],
-  ["MIA", "Miami Dolphins", []], ["MIN", "Minnesota Vikings", []], ["NE", "New England Patriots", []],
-  ["NO", "New Orleans Saints", []], ["NYG", "New York Giants", []], ["NYJ", "New York Jets", []],
-  ["PHI", "Philadelphia Eagles", []], ["PIT", "Pittsburgh Steelers", []], ["SF", "San Francisco 49ers", []],
-  ["SEA", "Seattle Seahawks", []], ["TB", "Tampa Bay Buccaneers", []], ["TEN", "Tennessee Titans", []],
-  ["WAS", "Washington Commanders", ["Washington Football Team", "Washington Redskins"]],
-];
+/** Liga MX Femenil: los mismos clubes de primera división (sin Atlante ni equipos históricos). */
+const FEMENIL_CLUBS = ["america", "atlas", "atletico-san-luis", "cruz-azul", "chivas", "juarez", "leon", "mazatlan", "monterrey", "necaxa", "pachuca", "puebla", "pumas", "queretaro", "santos-laguna", "tigres", "tijuana", "toluca"];
+export const LIGA_MX_FEMENIL_TEAMS: TeamDef[] = LIGA_MX_TEAMS.filter((t) => FEMENIL_CLUBS.includes(t.slug));
 
-export const NFL_TEAMS: TeamDef[] = NFL.map(([abbr, name, extra]) => ({
-  name,
-  short: abbr,
-  slug: name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
-  aliases: [abbr, name, ...extra],
-}));
+export const TEAMS: Record<LeagueId, TeamDef[]> = { ligamx: LIGA_MX_TEAMS, ligamx_femenil: LIGA_MX_FEMENIL_TEAMS };
 
-export const TEAMS: Record<LeagueId, TeamDef[]> = { ligamx: LIGA_MX_TEAMS, nfl: NFL_TEAMS };
-
-const STOP = new Set(["club", "cf", "fc", "cd", "de", "la", "el", "deportivo"]);
+// "femenil", "women", "w"… se ignoran: los proveedores los agregan al nombre del club en la liga femenil.
+const STOP = new Set(["club", "cf", "fc", "cd", "de", "la", "el", "deportivo", "femenil", "femenino", "fem", "women", "womens", "w"]);
 
 export function normalizeTeamName(s: string): string {
   return s

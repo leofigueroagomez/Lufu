@@ -1,6 +1,6 @@
 # Ludópatas Funcionales — Fase 1
 
-Tabla en vivo de picks (ML, Over 2.5, Ambos Anotan) para **Liga MX y NFL**, ordenados por *edge* (probabilidad del modelo − probabilidad implícita del mejor momio), con CLV, historial público, tracker personal, suscripción mensual con 7 días de prueba y alertas por Telegram/WhatsApp. Todo el pipeline corre solo; la supervisión diaria es de ~30 min (ver [docs/RUNBOOK.md](docs/RUNBOOK.md)).
+Tabla en vivo de picks (ML, Over 2.5, Ambos Anotan) para **Liga MX de primera división** (varonil; femenil en cuanto haya fuente de momios, ver [DECISIONS](docs/DECISIONS.md)), ordenados por *edge* (probabilidad del modelo − probabilidad implícita del mejor momio), con CLV, historial público, tracker personal, suscripción mensual con 7 días de prueba y alertas por Telegram/WhatsApp. Todo el pipeline corre solo; la supervisión diaria es de ~30 min (ver [docs/RUNBOOK.md](docs/RUNBOOK.md)).
 
 | Documento | Para qué |
 |---|---|
@@ -22,7 +22,7 @@ Next.js 16 (App Router) en Vercel · Supabase (Postgres + Auth + RLS) · Stripe 
    ```bash
    npm install
    npm run db:seed-teams
-   npm run backfill        # ~2 min: carga Liga MX desde 2023 y NFL desde 2022 + backtest ML (oculto al público)
+   npm run backfill        # ~1 min: carga Liga MX desde 2023 + backtest ML (oculto al público)
    ```
 4. **Stripe**: `npm run setup:stripe` crea producto, precio mensual MXN, portal del cliente y webhook. Copia `STRIPE_PRICE_ID` y `STRIPE_WEBHOOK_SECRET` que imprime. En el dashboard activa *Smart Retries* y los correos de pago fallido.
 5. **Vercel**: importa el repo, pega las variables (Production), conecta el dominio y despliega. Requiere plan **Pro** (uso comercial y cron cada 15 min). Si usas Hobby, el cron de GitHub Actions (`.github/workflows/pipeline.yml`, secrets `SITE_URL` y `CRON_SECRET`) hace el trabajo.

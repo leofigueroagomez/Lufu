@@ -1,17 +1,17 @@
-// Precarga histórico (entrena el modelo) y genera el backtest del Apertura 2026 / temporada NFL 2026.
+// Precarga histórico de Liga MX varonil (entrena el modelo) y genera el backtest del Apertura 2026.
+// Liga MX Femenil no tiene histórico gratuito con momios: no se precarga.
 // Uso: npx tsx scripts/backfill.ts [--since 2023-07-01] [--backtest-from 2026-07-01] [--no-backtest]
 //
 // Honestidad del backtest:
-//  - Solo ML: las fuentes abiertas traen momios de cierre 1X2 (Liga MX) y moneyline (NFL); no traen Over 2.5 ni BTTS.
+//  - Solo ML: la fuente abierta trae momios de cierre 1X2; no trae Over 2.5 ni BTTS.
 //  - Se "apuesta" al momio promedio de cierre: es el escenario más difícil (el cierre es el precio más eficiente).
 //  - Cada partido se predice solo con datos anteriores a su fecha (walk-forward). Sin mirar el futuro.
 //  - Se guarda como source='backtest' y NO se muestra al público salvo que se active en /admin.
 import "./_env";
 import { adminDb } from "@/lib/supabase/admin";
 import { cdmxDate, matchSlug, seedTeams, teamIndex, getSetting, type Db } from "@/lib/pipeline/db";
-import { loadLigaMxHistory, loadNflHistory } from "@/lib/providers/historical";
+import { loadLigaMxHistory } from "@/lib/providers/historical";
 import { fitDixonColes, predictMatch, type MatchResult } from "@/lib/model/dixonColes";
-import { fitElo, predictNfl, type NflGame } from "@/lib/model/elo";
 import { buildCandidates, DEFAULT_RANKING, rankDay, type Candidate } from "@/lib/model/ranking";
 import { profitUnits, settle } from "@/lib/model/odds";
 
@@ -37,10 +37,10 @@ async function upsertMatches(db: Db, rows: Array<Record<string, unknown>>) {
   return ids;
 }
 
-async function insertBacktest(db: Db, league: "ligamx" | "nfl", ranked: Array<Candidate & { dayRank: number; isFeatured: boolean }>, results: Map<number, [number, number]>) {
+async function insertBacktest(db: Db, league: "ligamx", ranked: Array<Candidate & { dayRank: number; isFeatured: boolean }>, results: Map<number, [number, number]>) {
   const rows = ranked.map((r) => {
     const [h, a] = results.get(r.matchId)!;
-    const result = league === "nfl" && h === a ? "push" : settle(r.market, r.selection, h, a);
+    const result = settle(r.market, r.selection, h, a);
     return {
       match_id: r.matchId, league_id: league, market: r.market, selection: r.selection, source: "backtest",
       pick_date: cdmxDate(r.kickoff), model_prob: +r.modelProb.toFixed(5), market_prob: r.marketProb === null ? null : +r.marketProb.toFixed(5),
@@ -125,54 +125,8 @@ async function ligaMx(db: Db, blend: number) {
   report("Liga MX ML", saved);
 }
 
-async function nfl(db: Db, blend: number) {
-  console.log("NFL: descargando nflverse…");
-  const teams = await teamIndex(db, "nfl");
-  const all = (await loadNflHistory()).filter((r) => r.date >= new Date(since.getTime() - 2 * 365 * 86400_000));
-  const rows = all.flatMap((r) => {
-    const h = teams.resolve(r.home), a = teams.resolve(r.away);
-    return h && a ? [{ r, h, a }] : [];
-  });
-  const stored = rows.filter((x) => x.r.date >= since);
-  const ids = await upsertMatches(db, stored.map(({ r, h, a }) => ({
-    league_id: "nfl", season: String(r.season), kickoff: r.date.toISOString(), home_team_id: h.id, away_team_id: a.id,
-    home_score: r.homeScore, away_score: r.awayScore, status: r.homeScore === null ? "scheduled" : "final",
-    source_key: r.sourceKey, slug: matchSlug(h.slug, a.slug, r.date),
-  })));
-  console.log(`  ${ids.size} partidos NFL guardados`);
-  if (!doBacktest) return;
-
-  const games: NflGame[] = rows.filter((x) => x.r.homeScore !== null).map(({ r, h, a }) => ({
-    season: r.season, date: r.date, home: String(h.id), away: String(a.id), homeScore: r.homeScore!, awayScore: r.awayScore!, neutral: r.neutral,
-  }));
-  const window = stored.filter((x) => x.r.date >= btFrom && x.r.homeScore !== null && x.r.homeMl && x.r.awayMl);
-  const results = new Map<number, [number, number]>();
-  const byDay = new Map<string, typeof window>();
-  for (const x of window) byDay.set(cdmxDate(x.r.date), [...(byDay.get(cdmxDate(x.r.date)) ?? []), x]);
-  const ranked: Array<Candidate & { dayRank: number; isFeatured: boolean }> = [];
-  for (const [day, list] of [...byDay.entries()].sort()) {
-    const params = fitElo(games, new Date(`${day}T06:00:00Z`));
-    const cands: Candidate[] = [];
-    for (const { r, h, a } of list) {
-      const id = ids.get(matchSlug(h.slug, a.slug, r.date))!;
-      results.set(id, [r.homeScore!, r.awayScore!]);
-      const p = predictNfl(params, String(h.id), String(a.id), r.season, r.neutral);
-      const at = new Date(r.date.getTime() - 60_000);
-      cands.push(...buildCandidates(id, r.date, { "ml:home": p.home, "ml:away": p.away }, {
-        "ml:home": [{ book: "nflverse_close", price: r.homeMl!, capturedAt: at }],
-        "ml:away": [{ book: "nflverse_close", price: r.awayMl!, capturedAt: at }],
-      }, at, { ...DEFAULT_RANKING, marketBlend: blend }));
-    }
-    ranked.push(...rankDay(cands, { ...DEFAULT_RANKING, marketBlend: blend }));
-  }
-  const saved = await insertBacktest(db, "nfl", ranked, results);
-  console.log(`  Backtest NFL ML desde ${btFrom.toISOString().slice(0, 10)}:`);
-  report("NFL ML", saved);
-}
-
 const db = adminDb();
 await seedTeams(db);
 const blend = Number(await getSetting(db, "market_blend", 0.5));
 await ligaMx(db, blend);
-await nfl(db, blend);
 console.log("\nListo. Revisa /admin → Backtest. Para mostrarlo en /historial activa “Mostrar backtest”.");
